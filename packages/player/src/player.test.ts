@@ -707,6 +707,7 @@ describe("the Player", () => {
 
     /** Presses the key on the TV's own remote, as the TV sends it to the page, and returns whether the Player took it. */
     const press = (keyCode: number): boolean =>
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- Tizen gives a remote's keys by key code, as Samsung documents them
       document.dispatchEvent(new KeyboardEvent("keydown", { keyCode, cancelable: true }));
 
     const playing = async (): Promise<void> => {
@@ -1193,6 +1194,7 @@ describe("the Player", () => {
       vi.advanceTimersByTime(OVERLAY_SHOWN_MS);
       expect(overlayRoot.hidden).toBe(true);
 
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- Tizen gives a remote's keys by key code, as Samsung documents them
       document.dispatchEvent(new KeyboardEvent("keydown", { keyCode: FAST_FORWARD, cancelable: true }));
 
       expect(overlayRoot.hidden).toBe(false);

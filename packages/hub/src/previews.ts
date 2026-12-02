@@ -36,7 +36,10 @@ export const ffmpegFrame: ExtractFrame = (file, positionMs) =>
         ...["-v", "error", "-nostdin", "-ss", (positionMs / 1_000).toFixed(3), "-i", file],
         // Its first video stream, not an attached picture such as cover art.
         ...["-map", "0:V:0", "-frames:v", "1", "-an", "-sn", "-dn"],
-        ...["-vf", `scale=-2:'min(${String(PREVIEW_HEIGHT)},ih)'`, "-c:v", "mjpeg", "-q:v", "4"],
+        // Full-range YUV, as JPEG is: ffmpeg 8 and later refuse to open the
+        // encoder otherwise when no frame reaches it, as past the end.
+        ...["-vf", `scale=-2:'min(${String(PREVIEW_HEIGHT)},ih)':out_range=full,format=yuvj420p`],
+        ...["-c:v", "mjpeg", "-q:v", "4"],
         ...["-f", "image2pipe", "-"],
       ],
       { encoding: "buffer", timeout: EXTRACT_TIMEOUT_MS, maxBuffer: 8 * 1024 * 1024 },

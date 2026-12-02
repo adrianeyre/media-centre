@@ -1,0 +1,70 @@
+# A merge into main, once CI has passed on it, is released by semantic-release
+# (see .releaserc.json): the next version from the Conventional Commits since
+# the last `v*` tag, CHANGELOG.md, every package.json set to that version in a
+# `chore(release)` commit, the tag, and a GitHub release.
+#
+# It runs when ci.yml finishes on a push to main, and only when it passed, so
+# nothing is released that failed the gate. The release commit says
+# `[skip ci]`, so it starts neither CI nor another release.
+name: Release
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+# Read-only unless the job says otherwise.
+permissions:
+  contents: read
+
+# Two merges in quick succession release one after the other, never at once,
+# so they never both claim the same version.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      # The commit CI passed, with every commit and tag, for semantic-release
+      # to find the last release. If main has moved on since, semantic-release
+      # releases nothing here and the later commit's run releases both.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      # Reads the pnpm version from `packageManager` in package.json.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.14.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # GitHub sometimes answers the release's push with a server error (500)
+      # while it is having an incident, and nothing is released. Try again, up
+      # to three times. Before each retry, go back to the commit as checked out
+      # and to the tags GitHub has, so the release commit made locally isn't
+      # released twice and CHANGELOG.md doesn't get the version twice.
+      - name: Release
+        run: |
+          for attempt in 1 2 3; do
+            if pnpm exec semantic-release; then exit 0; fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            echo "::warning::The release failed on attempt $attempt; trying again in $((attempt * 60)) seconds."
+            sleep $((attempt * 60))
+            git reset --hard "$HEAD_SHA"
+            git fetch --force --prune --prune-tags --tags origin
+          done
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

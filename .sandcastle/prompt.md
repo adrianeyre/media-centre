@@ -25,7 +25,7 @@ Every issue listed under "Blocked by" must already be closed. If one is open, st
 
 - Follow every ADR in `docs/architectural-decision-record/`. They are decisions, not suggestions.
 - Never put a credential or a pairing token in a prompt, a log or a commit.
-- Node 26+ (26.10.0 in the sandbox), pnpm 12.14.0, ESM, strict TypeScript.
+- Node 26+ (26.14.0 in the sandbox), pnpm 12.25.1, ESM, strict TypeScript.
 
 # Task
 

@@ -17,7 +17,7 @@ the hooks; this is the part that is ours.
 
 | Path           | What it is                                                                             |
 | -------------- | -------------------------------------------------------------------------------------- |
-| `Dockerfile`   | The sandbox image: Node 26.10.0, pnpm 12.14.0, `git`, `gh`, `claude`, ffmpeg, Chromium |
+| `Dockerfile`   | The sandbox image: Node 26.14.0, pnpm 12.25.1, `git`, `gh`, `claude`, ffmpeg, Chromium |
 | `main.ts`      | The orchestration entrypoint: prompt selection, branch guard, hooks, sandbox           |
 | `prompt.md`    | The committed prompt template, with the parts every brief here must have               |
 | `prompt-*.md`  | Your working briefs. Ignored, so they stay out of the branch's diff                    |
@@ -107,7 +107,7 @@ rather than `npx`: the root `devEngines` requires pnpm, so npm refuses with
 ## The image has to match the project
 
 The root `package.json` requires Node 26 or later (`engines` and `devEngines`)
-and pins pnpm 12.14.0 (`packageManager`). The image pins Node 26.10.0 and the
+and pins pnpm 12.25.1 (`packageManager`). The image pins Node 26.14.0 and the
 same pnpm, so every sandbox is the same. If either changes, change the
 Dockerfile in the same pull request: a sandbox on the wrong Node or pnpm usually
 installs fine and only fails later, which is much harder to diagnose.

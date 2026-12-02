@@ -1,5 +1,12 @@
 # The gate: formatting, lint, typecheck and test, on every pull request and
-# every push to main, then a release of what landed on main (PRD §8).
+# every push to main (PRD §8). A push to main that passes is then released by
+# release.yml.
+#
+# Every check is its own job, and the tests are split into shards (Vitest's
+# `--shard`), so they all run side by side and the whole run takes about as
+# long as its slowest shard, not the sum of every check. A shard's number
+# reaches its command through the environment, never through `${{ … }}` in
+# `run:`. `CI passed` needs them all, so it is the one check to require.
 name: CI
 
 on:
@@ -11,7 +18,7 @@ on:
 # Each action is pinned to the commit of its release, which a tag can't be
 # moved away from, with the release named beside it.
 
-# Read-only unless a job says otherwise: only the release writes.
+# Read-only unless a job says otherwise.
 permissions:
   contents: read
 
@@ -22,67 +29,130 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  gate:
+  format:
+    name: Format
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # Reads the pnpm version from `packageManager` in package.json.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26.10.0
+          node-version: 26.14.0
           cache: pnpm
-      # The Hub's tests probe and convert sample Media Files, which they make with ffmpeg.
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
 
-  # A merge into main, once it passes the gate, is released by semantic-release
-  # (see .releaserc.json): the next version from the Conventional Commits since
-  # the last `v*` tag, CHANGELOG.md, every package.json set to that version in
-  # a `chore(release)` commit, the tag, and a GitHub release.
-  release:
-    needs: gate
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+  lint:
+    name: Lint
     runs-on: ubuntu-latest
-    # Two merges in quick succession release one after the other, never at once,
-    # so they never both claim the same version.
-    concurrency:
-      group: release
-      cancel-in-progress: false
-    permissions:
-      contents: write
-      issues: write
-      pull-requests: write
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Every commit and tag, for semantic-release to find the last release.
-          fetch-depth: 0
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26.10.0
+          node-version: 26.14.0
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # GitHub sometimes answers the release's push with a server error (500)
-      # while it is having an incident, and nothing is released. Try again, up
-      # to three times. Before each retry, go back to the commit as checked out
-      # and to the tags GitHub has, so the release commit made locally isn't
-      # released twice and CHANGELOG.md doesn't get the version twice.
-      - name: Release
+      - run: pnpm lint
+
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.14.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+
+  # Vitest, a shard of the test files each, with coverage. Each shard sends
+  # its coverage to Codecov, which merges them into the commit's figure. The
+  # upload proves who it is with GitHub's OIDC token, so no secret is needed,
+  # and a failed upload never fails the run.
+  test:
+    name: Test (${{ matrix.shard }}/4)
+    # Ubuntu 24.04, for its ffmpeg 6.1: ubuntu-latest (26.04) has ffmpeg 8.0,
+    # which stalls given `-readrate` with `-copyts` after a seek, as the tests
+    # read a Media File as it plays (fixed in ffmpeg 9). The Hub itself never
+    # passes `-readrate`. Back to ubuntu-latest once it has a fixed ffmpeg.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # For Codecov's OIDC upload only.
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.14.0
+          cache: pnpm
+      # ffmpeg, unpacked from Ubuntu's packages and kept for this runner OS,
+      # so that a run needn't wait on Ubuntu's archive or on apt's lock
+      # (.github/scripts/install-ffmpeg.sh).
+      - name: Cache ffmpeg
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ffmpeg
+          key: ffmpeg-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-ffmpeg.sh') }}
+      # The Hub's tests probe and convert sample Media Files, which they make
+      # with ffmpeg. Set up while pnpm installs, as neither needs the other.
+      - name: Install ffmpeg and dependencies
         run: |
-          for attempt in 1 2 3; do
-            if pnpm exec semantic-release; then exit 0; fi
-            if [ "$attempt" = 3 ]; then exit 1; fi
-            echo "::warning::The release failed on attempt $attempt; trying again in $((attempt * 60)) seconds."
-            sleep $((attempt * 60))
-            git reset --hard "$GITHUB_SHA"
-            git fetch --force --prune --prune-tags --tags origin
-          done
+          .github/scripts/install-ffmpeg.sh &
+          ffmpeg=$!
+          pnpm install --frozen-lockfile
+          wait "$ffmpeg"
+      - name: Test
+        run: pnpm test --coverage --shard="$SHARD/4"
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHARD: ${{ matrix.shard }}
+      - name: Upload coverage
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          use_oidc: true
+          files: coverage/lcov.info
+          disable_search: true
+          flags: unit
+          name: test-${{ matrix.shard }}
+          fail_ci_if_error: false
+
+  # One check for the whole run, to require in a ruleset: it fails when any
+  # job above failed or was cancelled. It runs no code of its own.
+  ci-passed:
+    name: CI passed
+    if: ${{ always() }}
+    needs: [format, lint, typecheck, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check every job passed
+        run: |
+          if [ "$RESULT" != "success" ]; then
+            echo "A job did not pass: $NEEDS"
+            exit 1
+          fi
+        env:
+          RESULT: ${{ contains(needs.*.result, 'failure') && 'failure' || contains(needs.*.result, 'cancelled') && 'cancelled' || contains(needs.*.result, 'skipped') && 'skipped' || 'success' }}
+          NEEDS: ${{ toJSON(needs) }}
