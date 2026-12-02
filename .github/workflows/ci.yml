@@ -107,19 +107,16 @@ jobs:
         with:
           node-version: 26.14.0
           cache: pnpm
-      # The runner image's name and version, for the ffmpeg cache's key.
-      - name: Runner image
-        id: image
-        run: echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
-      # ffmpeg's .deb files, kept for this runner image, so that a run needn't
-      # wait on Ubuntu's archive (.github/scripts/install-ffmpeg.sh).
+      # ffmpeg, unpacked from Ubuntu's packages and kept for this runner OS,
+      # so that a run needn't wait on Ubuntu's archive or on apt's lock
+      # (.github/scripts/install-ffmpeg.sh).
       - name: Cache ffmpeg
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.cache/apt-debs
-          key: ffmpeg-${{ steps.image.outputs.image }}
+          path: ~/.cache/ffmpeg
+          key: ffmpeg-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-ffmpeg.sh') }}
       # The Hub's tests probe and convert sample Media Files, which they make
-      # with ffmpeg. Installed while pnpm installs, as neither needs the other.
+      # with ffmpeg. Set up while pnpm installs, as neither needs the other.
       - name: Install ffmpeg and dependencies
         run: |
           .github/scripts/install-ffmpeg.sh &
