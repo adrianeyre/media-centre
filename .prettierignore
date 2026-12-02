@@ -4,6 +4,7 @@ pnpm-lock.yaml
 data/
 test-results/
 playwright-report/
+coverage/
 .sandcastle/
 CHANGELOG.md
 # The Stageshow kit, vendored as it is (site/stage/kit/README.md).

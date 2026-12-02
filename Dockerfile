@@ -8,8 +8,8 @@
 #
 # Node and pnpm are pinned to the versions the root package.json and the
 # Sandcastle image use. If those move, move these with them.
-ARG NODE_VERSION=26.10.0
-ARG PNPM_VERSION=12.14.0
+ARG NODE_VERSION=26.14.0
+ARG PNPM_VERSION=12.25.1
 # Samsung's Tizen Studio command-line tools, which install the Player on TVs
 # (FR-31): its installer, by version, and the SHA-256 of the one checked here.
 # To move to another version, change both.

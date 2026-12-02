@@ -9,7 +9,7 @@ pnpm format:check && pnpm lint && pnpm typecheck && pnpm test
 pnpm test:e2e     # Playwright drives the Remote, and the built Player, through a real Hub
 ```
 
-CI (`.github/workflows/ci.yml`) runs the first line on every pull request and every push to `main`. The end-to-end tests need Linux's loopback addresses and the fakes, so they run locally, or in the Sandcastle image.
+CI (`.github/workflows/ci.yml`) runs the first line on every pull request and every push to `main`, each check as its own job side by side, and the tests in four shards (`pnpm test --coverage --shard=1/4` and so on), each sending its coverage to [Codecov](https://codecov.io/gh/adrianeyre/media-centre), which merges them. `CI passed` needs every job, so it is the one check to require. The end-to-end tests need Linux's loopback addresses and the fakes, so they run locally, or in the Sandcastle image.
 
 `pnpm format` formats everything with Prettier. ESLint leaves formatting to it, and checks the Remote's markup for accessibility with `jsx-a11y`.
 

@@ -1,5 +1,15 @@
 # Media Centre
 
+[![CI](https://github.com/adrianeyre/media-centre/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/adrianeyre/media-centre/actions/workflows/ci.yml?query=branch%3Amain)
+[![Coverage](https://codecov.io/gh/adrianeyre/media-centre/graph/badge.svg?branch=main)](https://codecov.io/gh/adrianeyre/media-centre)
+[![Release](https://github.com/adrianeyre/media-centre/actions/workflows/release.yml/badge.svg)](https://github.com/adrianeyre/media-centre/actions/workflows/release.yml)
+[![Pages](https://github.com/adrianeyre/media-centre/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/adrianeyre/media-centre/actions/workflows/pages.yml)
+[![Latest release](https://img.shields.io/github/v/release/adrianeyre/media-centre?sort=semver)](https://github.com/adrianeyre/media-centre/releases/latest)
+[![Node](https://img.shields.io/badge/node-%3E%3D26-339933?logo=node.js&logoColor=white)](package.json)
+[![pnpm](https://img.shields.io/badge/pnpm-%3E%3D12-F69220?logo=pnpm&logoColor=white)](package.json)
+[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-FE5196?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org)
+[![semantic-release](https://img.shields.io/badge/semantic--release-angular-e10079?logo=semantic-release)](https://github.com/semantic-release/semantic-release)
+
 ![Media Centre: one remote for your whole home](docs/images/social-preview.png)
 
 **One remote for your whole home.** Control your TVs, air conditioners, lights, heating, Echo and Ring devices room by room, and play the films, shows and music on your PC or NAS on any TV, from any phone, tablet or computer on your home network. It runs on your own Hub, with no account.

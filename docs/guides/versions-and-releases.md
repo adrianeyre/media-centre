@@ -18,4 +18,4 @@ semantic-release runs in the CI workflow's `release` job, configured by [`.relea
 4. commits that as `chore(release): <version> [skip ci]`;
 5. tags it `v<version>` and makes a GitHub release.
 
-It runs on every push to `main` that passes the gate, so each merged pull request is released (PRD §8).
+It runs on every push to `main` that passes the gate, so each merged pull request is released (PRD §8): `.github/workflows/release.yml` starts when CI finishes on `main`, and only when it passed.

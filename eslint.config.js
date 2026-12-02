@@ -10,7 +10,15 @@ export default tseslint.config(
   // `.sandcastle/` is the harness that runs the agents, not media-centre itself,
   // and `site/stage/kit/` is the Stageshow kit, vendored as it is.
   {
-    ignores: ["**/node_modules/", "**/dist/", "test-results/", "playwright-report/", ".sandcastle/", "site/stage/kit/"],
+    ignores: [
+      "**/node_modules/",
+      "**/dist/",
+      "test-results/",
+      "playwright-report/",
+      "coverage/",
+      ".sandcastle/",
+      "site/stage/kit/",
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
