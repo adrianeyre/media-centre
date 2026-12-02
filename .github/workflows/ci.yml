@@ -84,7 +84,11 @@ jobs:
   # and a failed upload never fails the run.
   test:
     name: Test (${{ matrix.shard }}/4)
-    runs-on: ubuntu-latest
+    # Ubuntu 24.04, for its ffmpeg 6.1: ubuntu-latest (26.04) has ffmpeg 8.0,
+    # which stalls given `-readrate` with `-copyts` after a seek, as the tests
+    # read a Media File as it plays (fixed in ffmpeg 9). The Hub itself never
+    # passes `-readrate`. Back to ubuntu-latest once it has a fixed ffmpeg.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
