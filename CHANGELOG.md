@@ -1,3 +1,9 @@
+## [1.2.1](https://github.com/adrianeyre/media-centre/compare/v1.2.0...v1.2.1) (2026-12-02)
+
+### Bug Fixes
+
+* **hub:** extract preview frames as full-range YUV, and test on ffmpeg 6.1 ([305ccb2](https://github.com/adrianeyre/media-centre/commit/305ccb2877e94ff5598689b5a41fc87d3f86e7b3))
+
 # [1.2.0](https://github.com/adrianeyre/media-centre/compare/v1.1.0...v1.2.0) (2026-11-06)
 
 
